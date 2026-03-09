@@ -53,7 +53,7 @@ pub mod style;
 /// Terminal capability detection.
 pub mod terminal;
 
-pub use banner::{Banner, BannerError};
+pub use banner::{AnimatedWaveBanner, Banner, BannerError};
 pub use color::{Color, ColorMode, Palette, Preset};
 pub use effects::light_sweep::{LightSweep, SweepDirection};
 pub use effects::outline::EdgeShade;

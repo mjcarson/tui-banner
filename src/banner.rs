@@ -29,6 +29,42 @@ use crate::grid::{Align, Grid, Padding};
 use crate::style::Style;
 use crate::terminal::detect_color_mode;
 
+/// An animated banner that allows for manually driving animation forward
+#[derive(Clone, Debug)]
+pub struct AnimatedWaveBanner {
+    /// The base rendered banner
+    base: Grid,
+    /// The lowest brightness to use in animations
+    dim_strength: f32,
+    /// The highest brightness to use in animations
+    bright_strength: f32,
+    /// The frame for this animation
+    frame: i32,
+    /// The total number of frames for each animation loop
+    max_frames: i32,
+    /// The color mode for this banner
+    color_mode: ColorMode,
+}
+
+impl AnimatedWaveBanner {
+    /// Perform one step of an animated wave
+    pub fn step(&mut self) -> io::Result<String> {
+        // if our frame is above our max frame then reset it
+        if self.frame > self.max_frames {
+            // reset our current frame to 0
+            self.frame = 0;
+        }
+        let t = self.frame as f32 / self.max_frames as f32;
+        let phase = t * std::f32::consts::TAU;
+        let waved = apply_wave_breathe(&self.base, phase, self.dim_strength, self.bright_strength);
+        // get our banner one step forward in our animation
+        let rendered = emit_ansi(&waved, self.color_mode);
+        // increment our current frame
+        self.frame += 1;
+        Ok(rendered)
+    }
+}
+
 /// High-level banner builder.
 #[derive(Clone, Debug)]
 pub struct Banner {
@@ -379,6 +415,28 @@ impl Banner {
             apply_frame(grid, frame)
         } else {
             grid
+        }
+    }
+
+    /// Turn this banner into a manually driven animated wave
+    pub fn manually_driven_wave(
+        &self,
+        dim_strength: Option<f32>,
+        bright_strength: Option<f32>,
+    ) -> AnimatedWaveBanner {
+        // get our base banner to animate
+        let base = self.render_grid_with_sweep(None, None);
+        // get defaults for our brightness min/maxes
+        let dim_strength = dim_strength.unwrap_or(0.35).clamp(0.0, 1.0);
+        let bright_strength = bright_strength.unwrap_or(0.2).clamp(0.0, 1.0);
+        // build our manually driven animated banner
+        AnimatedWaveBanner {
+            base,
+            dim_strength,
+            bright_strength,
+            frame: 0,
+            max_frames: 180,
+            color_mode: self.color_mode,
         }
     }
 }
